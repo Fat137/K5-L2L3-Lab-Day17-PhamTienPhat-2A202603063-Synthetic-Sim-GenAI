@@ -1,7 +1,53 @@
 # Ảnh sinh bằng AI
 
-- Model / công cụ:
-- Prompt (ghi các prompt đã dùng):
-- Số ảnh sinh ra:            Số ảnh giữ lại:
+- Model / công cụ: Stable Diffusion XL base 1.0 (`stabilityai/stable-diffusion-xl-base-1.0`, giấy phép CreativeML Open RAIL++-M), VAE `madebyollin/sdxl-vae-fp16-fix`, chạy bằng `diffusers` trên Google Colab GPU T4. Scheduler DPM++ 2M Karras, 28 bước, guidance 6.5. Sinh ở 1344×768, cắt về 16:9 rồi thu về 960×540 cho cùng độ phân giải với lô CARLA. Seed cố định `3063 + 1000 × số nhóm + thứ tự ảnh`. Toàn bộ quy trình nằm trong [notebooks/day17_ai_images_colab.ipynb](../notebooks/day17_ai_images_colab.ipynb); model, prompt, seed và trạng thái của từng ảnh ghi trong [ai_images/generation_log.csv](../ai_images/generation_log.csv).
+- Prompt (ghi các prompt đã dùng): mỗi nhóm có 3 biến thể, ảnh thứ *i* dùng biến thể *i* mod 3. Mọi prompt đều nối thêm đuôi `front dashcam view of the road ahead, eye level, wide angle, photorealistic`.
+  - Negative prompt chung: `cartoon, anime, illustration, painting, 3d render, cgi, video game, deformed, disfigured, extra limbs, extra wheels, melted car, blurry, lowres, text, watermark, logo, aerial view, top-down view, car interior, steering wheel`
+  - G1, trẻ em từ sau xe buýt:
+    - `child in a school uniform stepping out from behind a parked city bus into the road, Vietnamese residential street, daytime`
+    - `small kid running out in front of a stopped yellow bus at a bus stop, Vietnamese neighborhood street with shophouses, afternoon`
+    - `young boy appearing from behind a parked white minibus, narrow Vietnamese residential road, a parked car on the side`
+  - G2, đêm mưa, người qua đường:
+    - `Hanoi street at night, heavy rain, pedestrian in a raincoat crossing the road, wet asphalt with headlight reflections, car ahead`
+    - `rainy night in a Vietnamese city, person with an umbrella crossing at a zebra crossing, bus stopped ahead, rain streaks, puddles`
+    - `night downpour on a Vietnamese city road, woman crossing in front of the car, blurred taillights of a car ahead`
+  - G3, ngõ hẹp ban ngày:
+    - `narrow Vietnamese alley in daytime, cars parked along both sides, people walking, tube houses, hanging electric wires`
+    - `small Hanoi lane at noon, a parked taxi and a van, pedestrians and street vendors on the side, shophouses`
+    - `tight residential alley in Saigon, parked cars, a woman walking with shopping bags, children near doorways`
+  - G4, sương mù hoặc ngược sáng:
+    - `Vietnamese road in dense fog early morning, a bus and cars ahead with headlights on, person standing on the roadside`
+    - `rural highway in northern Vietnam with thick fog, low visibility, truck and car ahead, pedestrian walking on the shoulder`
+    - `Vietnamese city street at sunset with strong backlight and sun glare, pedestrians crossing in silhouette, bus ahead`
+  - G5, giờ tan tầm:
+    - `crowded Vietnamese city street at rush hour, city buses, cars, pedestrians on the sidewalk and crossing, dusk`
+    - `Hanoi traffic jam in the evening, green city bus in the next lane, taxis, people waiting at a bus stop`
+    - `busy Ho Chi Minh City boulevard at rush hour, buses and cars queued, pedestrians crossing between vehicles`
+- Số ảnh sinh ra: 40 (8 ảnh/nhóm). Đã duyệt 30 ảnh (6 ảnh đầu mỗi nhóm), 10 ảnh dự phòng không dùng.            Số ảnh giữ lại: 26 (G1 4, G2 6, G3 6, G4 6, G5 4). Loại 4 ảnh:
+  - G1 (2 ảnh): một ảnh chỉ có xe van, không có trẻ em; một ảnh xe van thừa bánh (hai bánh sau nối tiếp nhau) và cũng không có trẻ em.
+  - G5 (2 ảnh): góc nhìn từ trên cao như chụp từ tòa nhà, không phải dashcam, xe quá nhỏ và dày đặc.
 - Lỗi thường gặp ở ảnh AI:
+  - **Không đúng tình huống chính.** G1 không có ảnh nào trẻ em thực sự bước ra từ sau xe buýt. Trẻ em thường đứng cạnh xe buýt, chạy trên vỉa hè hoặc chạy phía trước (g1_01–g1_04). 2/6 ảnh không có trẻ em. Model ưu tiên những bố cục "đẹp" thay vì tình huống nguy hiểm.
+  - **Sai góc máy.** Dù prompt ghi `dashcam, eye level` và negative có `aerial view`, G5 vẫn ra ảnh nhìn từ trên cao (2 ảnh bị loại; g5_02 còn hơi cao). Một số ảnh G1 là góc chụp từ lề đường nhìn ngang xe buýt, không phải từ trong làn xe.
+  - **Chữ vô nghĩa.** Biển hiệu và biển số xe là ký tự lộn xộn, giống chữ Trung hoặc Thái, không phải tiếng Việt (rõ ở G2 và G5). Kiến trúc và xe buýt mang phong cách Đông Nam Á chung chung, ít ảnh nhận ra ngay là Việt Nam.
+  - **Lỗi hình học.** Xe thừa bánh, người ở xa bị nhòe hoặc dính vào nhau, ô và người cầm ô bị trộn (g2_05).
+  - **Phân bố phương tiện không thật.** Đường phố Việt Nam ít xe máy hơn thực tế, nhiều ô tô và xe buýt hơn. Ảnh sương mù G4 có cảnh gần như trống (g4_01 chỉ có đèn pha), có ích làm ảnh nền khó nhưng hầu như không có vật để gán nhãn.
 - So với ảnh CARLA, ảnh AI hơn gì và kém gì:
+  - **Hơn:**
+    - Trông thật hơn hẳn: mưa đêm có vệt mưa, mặt đường ướt phản chiếu đèn đúng như mong muốn (điều lô CARLA không làm được).
+    - Bối cảnh Đông Nam Á gần Việt Nam hơn Town03: nhà ống, dây điện chằng chịt, xe máy, taxi.
+    - Ánh sáng (sương mù, ngược sáng, hoàng hôn) và nền cảnh đa dạng, không lặp lại một bức tường hay một mẫu xe buýt như CARLA.
+    - Sinh nhanh: khoảng 30 giây/ảnh, không cần dựng bản đồ.
+  - **Kém:**
+    - Không có nhãn đi kèm, phải tự gán box. CARLA có sẵn box, mask instance, visibility chính xác theo pixel.
+    - Không kiểm soát được vị trí, khoảng cách, góc che khuất: muốn có "trẻ em khuất sau xe buýt, vis 0.3" thì CARLA đặt được còn SDXL gần như không làm theo.
+    - Không có tham số đo được (độ mưa, khoảng cách, chiều cao camera), không tái tạo chuỗi frame liên tiếp.
+    - Có lỗi hình học và chữ vô nghĩa, cần người duyệt từng ảnh; giấy phép model cần tuân thủ khi dùng ảnh.
+  - Hai nguồn bổ sung cho nhau: CARLA cho ca nguy hiểm có kiểm soát và nhãn chính xác, ảnh AI cho đa dạng bối cảnh và thời tiết thật hơn.
+- Gán nhãn: dùng YOLO11x (COCO) gán sẵn 192 box `person`, `car` (gồm `truck`), `bus`, bỏ box dưới 20 px ([ai_images/prelabels_yolo.xml](../ai_images/prelabels_yolo.xml), `source=auto`). Sau đó rà lại từng ảnh trong `scripts/label_ai.py`:
+  - Sửa lớp: xe van taxi bị gán `bus` → `car`; xe vàng ở mép phải g2_02 → `car`.
+  - Xóa box sai: xe ba bánh bị gán `bus` (g5_04), người ngồi trong xe buýt nhìn qua kính (g5_02), box trùng cùng một vật (g1_04, g3_05, g3_06, g5_04), một số box `bus`/`car` không đúng vật.
+  - Thêm vật bị sót: người cầm ô qua đường (g5_01), người đi xe đạp và xe máy trong mưa (g2_01, g2_05), người ngồi sau xe máy (g3_06), xe buýt bị che sau xe buýt đỏ (g4_03), xe con trong sương (g4_04), người trong đám đông (g5_01, g5_02).
+  - Chỉnh box sát phần nhìn thấy (vd người đội nón lá ở g2_03 được kéo lên gồm cả nón) và bật `occluded` cho xe xếp hàng nối đuôi, người bị che.
+  - Không gán: người trong đám đông quá nhỏ hoặc dính nhau dưới khoảng 20 px (G5, lề phải g2_03, người ngược sáng ở g4_06); đốm đèn pha trong sương ở g4_01 vì không phân biệt được là ô tô hay xe máy.
+  - Kết quả cuối ở [ai_images/boxes.xml](../ai_images/boxes.xml): 192 box (85 `person`, 68 `car`, 39 `bus`), trong đó 29 box sửa hoặc thêm tay (`source=fixed`), 19 box `occluded`.
